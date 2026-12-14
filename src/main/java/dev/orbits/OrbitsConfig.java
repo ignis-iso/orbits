@@ -4,6 +4,8 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParseException;
 import dev.orbits.orbit.Eclipses;
+import dev.orbits.orbit.Planets;
+import dev.orbits.sky.PlanetSky;
 import java.io.IOException;
 import java.io.Reader;
 import java.io.Writer;
@@ -29,11 +31,41 @@ public final class OrbitsConfig {
 	public boolean realisticMoonSize = true;
 	/** Mercury, Venus, Mars, Jupiter and Saturn among the stars. */
 	public boolean planets = true;
+	/**
+	 * How many times bigger than in life the planets' discs are drawn (the sun and the moon are about
+	 * ten times): at 30 a spyglass shows Venus's phase, Jupiter's bands and moons, Saturn's rings.
+	 */
+	public double planetMagnification = 30.0;
+	/** Each planet's size against that: raise them for a sky of big, detailed planets even without a spyglass. */
+	public PlanetSizes planetSizes = new PlanetSizes();
 	/** The sky, the clouds and the light dim while the moon covers the sun. */
 	public boolean eclipseDarkening = true;
 
+	public static final class PlanetSizes {
+		public double mercury = 1.0;
+		public double venus = 1.0;
+		public double mars = 1.0;
+		public double jupiter = 1.0;
+		public double saturn = 1.0;
+
+		/** By {@link Planets.Planet#ordinal()}. */
+		public double[] all() {
+			return new double[] {clamp(mercury), clamp(venus), clamp(mars), clamp(jupiter), clamp(saturn)};
+		}
+
+		private static double clamp(double size) {
+			return Math.clamp(size, 0.1, 100.0);
+		}
+	}
+
 	public static OrbitsConfig get() {
 		return current;
+	}
+
+	/** How the planets show at this zoom (1 to the eye). */
+	public PlanetSky.View planetView(double zoom) {
+		PlanetSizes sizes = planetSizes == null ? new PlanetSizes() : planetSizes;
+		return new PlanetSky.View(zoom, Math.clamp(planetMagnification, 1.0, 1000.0), sizes.all());
 	}
 
 	public Eclipses.Settings orbit() {

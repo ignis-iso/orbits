@@ -3,6 +3,7 @@ package dev.orbits.sky;
 import dev.orbits.orbit.Eclipses;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import org.jspecify.annotations.Nullable;
 
@@ -45,17 +46,18 @@ public final class EclipseMesh {
 	 * @param moon      the moon's shaded texels; empty to draw it as vanilla does
 	 * @param planets   the planets to draw, each with the one planet quad
 	 * @param planetVertex the planet quad's first vertex
+	 * @param detailVertex the first vertex of each planet's disc, in the order of {@code planets} (-1 for none)
 	 * @param vertices  x, z, u, v of each vertex, four to a quad
 	 */
 	public record Frame(float latitude, float phaseTurn, float sunScale, float moonScale, List<Group> sun, List<Group> moon,
-			List<PlanetSky.Spot> planets, int planetVertex, float[] vertices) {
+			List<PlanetSky.Spot> planets, int planetVertex, int[] detailVertex, float[] vertices) {
 		public int quadCount() {
 			return vertices.length / 16;
 		}
 	}
 
 	public static Frame build(MoonSky.Now now, float sunScale, float moonScale, TextureAtlasSprite sunSprite, TextureAtlasSprite moonSprite,
-			List<PlanetSky.Spot> planets, TextureAtlasSprite planetSprite) {
+			List<PlanetSky.Spot> planets, TextureAtlasSprite planetSprite, Function<String, TextureAtlasSprite> detailSprites) {
 		Quads quads = new Quads();
 		List<Group> sun = sunAroundMoon(now.occulted(), now.totality(), sunSprite, quads);
 		List<Group> moon = moonInShadow(now.lunar(), moonScale, SkyShapes.moon(), moonSprite, quads);
@@ -63,8 +65,16 @@ public final class EclipseMesh {
 		if (!planets.isEmpty()) {
 			quads.sun(planetSprite, -1, -1, 1, 1);
 		}
+		int[] detailVertex = new int[planets.size()];
+		for (int i = 0; i < planets.size(); i++) {
+			PlanetSky.Detail detail = planets.get(i).detail();
+			detailVertex[i] = detail == null ? -1 : quads.count() * 4;
+			if (detail != null) {
+				quads.planet(detailSprites.apply(detail.sprite()), detail.flip());
+			}
+		}
 		return new Frame((float) Math.toRadians(now.moon().latitude()), (float) Eclipses.phaseRotation(now.moon()), sunScale, moonScale,
-				sun, moon, planets, planetVertex, quads.toArray());
+				sun, moon, planets, planetVertex, detailVertex, quads.toArray());
 	}
 
 	private static List<Group> sunAroundMoon(@Nullable Occultation occulted, double totality, TextureAtlasSprite sprite, Quads quads) {
@@ -229,6 +239,23 @@ public final class EclipseMesh {
 			float v0 = lerp(sprite.getV0(), sprite.getV1(), (z0 + 1.0F) * 0.5F);
 			float v1 = lerp(sprite.getV0(), sprite.getV1(), (z1 + 1.0F) * 0.5F);
 			quad(x0, z0, x1, z1, u0, v0, u1, v1);
+		}
+
+		/**
+		 * A planet's picture over the whole quad, its equator (the picture's left to right) along the
+		 * sun's path, z, and its north up, towards -x; {@code flip} turns it upside down.
+		 */
+		void planet(TextureAtlasSprite sprite, boolean flip) {
+			float top = flip ? sprite.getV1() : sprite.getV0();
+			float bottom = flip ? sprite.getV0() : sprite.getV1();
+			if (size + 16 > data.length) {
+				data = java.util.Arrays.copyOf(data, data.length * 2);
+			}
+			// The same corners and winding as quad(-1, -1, 1, 1), with u from z and v from x.
+			put(-1, -1, sprite.getU0(), top);
+			put(1, -1, sprite.getU0(), bottom);
+			put(1, 1, sprite.getU1(), bottom);
+			put(-1, 1, sprite.getU1(), top);
 		}
 
 		/** A piece of the moon's quad: vanilla maps x to U1..U0 and z to V1..V0. */

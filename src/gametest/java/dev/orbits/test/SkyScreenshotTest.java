@@ -72,6 +72,9 @@ public class SkyScreenshotTest implements FabricClientGameTest {
 			if (focus.isEmpty() || focus.equals("planets")) {
 				planetShots(context, world, settings);
 			}
+			if (focus.isEmpty() || focus.equals("planets") || focus.equals("zoom")) {
+				zoomShots(context, world);
+			}
 			if (focus.isEmpty() || focus.equals("lunar")) {
 				Eclipses.Eclipse lunar = first(eclipses, Eclipses.Kind.LUNAR_TOTAL, true,
 					e -> SunPath.moonHeight(e.greatest(), MoonOrbit.at(e.greatest(), settings.inclination())) > 0.3);
@@ -237,6 +240,73 @@ public class SkyScreenshotTest implements FabricClientGameTest {
 			System.out.printf(Locale.ROOT, "[orbits-test] moon near %s at %.0f, %.1f degrees apart%n", which, when, best);
 			aim(context, world, when, moon.elongation(), moon.latitude(), "planets_moon_and_" + which.name().toLowerCase(Locale.ROOT));
 		}
+	}
+
+	/** The planets through a spyglass (10 times) and a zoom mod (40 times), then made big in the settings. */
+	private static void zoomShots(ClientGameTestContext context, TestSingleplayerContext world) {
+		context.runOnClient(mc -> {
+			mc.options.fov().set(70);
+			mc.options.cloudStatus().set(net.minecraft.client.CloudStatus.OFF);
+		});
+		// Venus as a crescent in the evening, Mercury too.
+		for (int day = 0; day < 600; day++) {
+			Planets.Sighting venus = Planets.see(Planets.Planet.VENUS, day * DAY + 12900);
+			if (venus.evening() && venus.fromSun() > 30.0 && venus.illuminated() < 0.35) {
+				zoomed(context, world, day * DAY + 12900, venus, "zoom_venus_crescent");
+				break;
+			}
+		}
+		for (int day = 0; day < 600; day++) {
+			Planets.Sighting mercury = Planets.see(Planets.Planet.MERCURY, day * DAY + 12700);
+			if (mercury.evening() && mercury.fromSun() > 22.0) {
+				zoomed(context, world, day * DAY + 12700, mercury, "zoom_mercury");
+				break;
+			}
+		}
+		// The outer planets high at midnight, near opposition.
+		for (Planets.Planet planet : new Planets.Planet[] {Planets.Planet.MARS, Planets.Planet.JUPITER, Planets.Planet.SATURN}) {
+			for (int day = 0; day < 3000; day++) {
+				Planets.Sighting s = Planets.see(planet, day * DAY + 18000);
+				boolean rings = planet != Planets.Planet.SATURN || Math.abs(s.ringTilt()) > 15.0;
+				if (s.fromSun() > 165.0 && rings) {
+					zoomed(context, world, day * DAY + 18000, s, "zoom_" + planet.name().toLowerCase(Locale.ROOT));
+					break;
+				}
+			}
+		}
+		// Big planets, for a sky out of a story.
+		OrbitsConfig config = OrbitsConfig.get();
+		OrbitsConfig.PlanetSizes before = config.planetSizes;
+		OrbitsConfig.PlanetSizes big = new OrbitsConfig.PlanetSizes();
+		big.mercury = big.venus = big.mars = 15.0;
+		big.jupiter = big.saturn = 12.0;
+		config.planetSizes = big;
+		for (int day = 0; day < 3000; day++) {
+			Planets.Sighting s = Planets.see(Planets.Planet.SATURN, day * DAY + 18000);
+			if (s.fromSun() > 165.0 && Math.abs(s.ringTilt()) > 15.0) {
+				aim(context, world, day * DAY + 18000, s.elongation(), s.latitude(), "big_saturn");
+				break;
+			}
+		}
+		for (int day = 0; day < 3000; day++) {
+			Planets.Sighting s = Planets.see(Planets.Planet.JUPITER, day * DAY + 18000);
+			if (s.fromSun() > 165.0) {
+				aim(context, world, day * DAY + 18000, s.elongation(), s.latitude(), "big_jupiter");
+				break;
+			}
+		}
+		config.planetSizes = before;
+	}
+
+	private static void zoomed(ClientGameTestContext context, TestSingleplayerContext world, double ticks, Planets.Sighting s, String name) {
+		System.out.printf(Locale.ROOT, "[orbits-test] %s: %.0f%% lit, %.1f arcsec, rings %.1f%n", name, s.illuminated() * 100,
+			s.apparentDiameter(), s.ringTilt());
+		aim(context, world, ticks, s.elongation(), s.latitude(), name + "_eye");
+		Zoom.factor = 10.0;
+		aim(context, world, ticks, s.elongation(), s.latitude(), name + "_x10");
+		Zoom.factor = 40.0;
+		aim(context, world, ticks, s.elongation(), s.latitude(), name + "_x40");
+		Zoom.factor = 1.0;
 	}
 
 	private static void aim(ClientGameTestContext context, TestSingleplayerContext world, double ticks, double elongation, double latitude, String name) {

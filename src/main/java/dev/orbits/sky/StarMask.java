@@ -4,6 +4,7 @@ import dev.orbits.orbit.Eclipses;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.Arrays;
+import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -57,9 +58,11 @@ public final class StarMask {
 	 * @param sunFromStars  the sun's angle less the stars' (radians)
 	 * @param sunScale      half the width of the sun's quad
 	 * @param hideCorona    whether the sun's glow hides stars too (in a solar eclipse)
+	 * @param discs         planets drawn big enough to hide stars: angle less the stars' (radians), latitude
+	 *                      (radians) and the disc's radius
 	 */
 	public static boolean @Nullable [] hidden(double moonFromStars, double latitude, double phaseTurn, double moonHalf,
-			double sunFromStars, double sunScale, boolean hideCorona) {
+			double sunFromStars, double sunScale, boolean hideCorona, List<double[]> discs) {
 		float[] c = centres;
 		if (c == null) {
 			return null;
@@ -70,7 +73,8 @@ public final class StarMask {
 			float y = c[q * 3 + 1];
 			float z = c[q * 3 + 2];
 			boolean behind = behind(x, y, z, -moonFromStars, latitude, phaseTurn, moonHalf + MARGIN)
-				|| hideCorona && behind(x, y, z, -sunFromStars, 0.0, 0.0, CORONA * sunScale);
+				|| hideCorona && behind(x, y, z, -sunFromStars, 0.0, 0.0, CORONA * sunScale)
+				|| behindDisc(x, y, z, discs);
 			if (behind) {
 				if (hide == null) {
 					hide = new boolean[c.length / 3];
@@ -82,19 +86,40 @@ public final class StarMask {
 	}
 
 	/** Writes the stars that are not hidden into {@code out}; returns how many quads it wrote. */
-	public static int write(boolean[] hidden, ByteBuffer out) {
+	public static int write(boolean @Nullable [] hidden, ByteBuffer out, float zoom) {
 		byte[] all = stars;
-		if (all == null) {
+		float[] c = centres;
+		if (all == null || c == null) {
 			return 0;
 		}
 		int kept = 0;
-		for (int q = 0; q < hidden.length; q++) {
-			if (!hidden[q]) {
-				out.put(all, q * QUAD_BYTES, QUAD_BYTES);
-				kept++;
+		ByteBuffer read = ByteBuffer.wrap(all).order(ByteOrder.nativeOrder());
+		out.order(ByteOrder.nativeOrder());
+		for (int q = 0; q < all.length / QUAD_BYTES; q++) {
+			if (hidden != null && hidden[q]) {
+				continue;
 			}
+			if (zoom <= 1.0F) {
+				out.put(all, q * QUAD_BYTES, QUAD_BYTES);
+			} else {
+				// Zoomed in, a star stays a point, as in a telescope: shrunk about its centre.
+				for (int v = 0; v < 4; v++) {
+					int at = q * QUAD_BYTES + v * VERTEX_BYTES;
+					for (int axis = 0; axis < 3; axis++) {
+						float centre = c[q * 3 + axis];
+						out.putFloat(centre + (read.getFloat(at + axis * 4) - centre) / zoom);
+					}
+				}
+			}
+			kept++;
 		}
 		return kept;
+	}
+
+	/** How many stars there are. */
+	public static int count() {
+		byte[] all = stars;
+		return all == null ? 0 : all.length / QUAD_BYTES;
 	}
 
 	public static int bytes() {
@@ -104,6 +129,32 @@ public final class StarMask {
 
 	public static boolean same(boolean @Nullable [] a, boolean @Nullable [] b) {
 		return Arrays.equals(a, b);
+	}
+
+	private static boolean behindDisc(double x, double y, double z, List<double[]> discs) {
+		for (double[] disc : discs) {
+			// Inside the disc's square first, then inside the disc itself.
+			if (behind(x, y, z, -disc[0], disc[1], 0.0, disc[2])) {
+				double[] at = onPlane(x, y, z, -disc[0], disc[1]);
+				if (at != null && Math.hypot(at[0], at[1]) < disc[2]) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	/** Where a point in the stars' frame falls on the plane of a body turned {@code angle} about X, then {@code latitude} about Z. */
+	private static double @Nullable [] onPlane(double x, double y, double z, double angle, double latitude) {
+		double c = Math.cos(angle);
+		double s = Math.sin(angle);
+		double y1 = y * c - z * s;
+		double z1 = y * s + z * c;
+		double cb = Math.cos(latitude);
+		double sb = Math.sin(latitude);
+		double x2 = x * cb + y1 * sb;
+		double y2 = -x * sb + y1 * cb;
+		return y2 <= 1.0 ? null : new double[] {100.0 * x2 / y2, 100.0 * z1 / y2};
 	}
 
 	/**

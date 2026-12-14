@@ -5,7 +5,8 @@
 	"client": [
 		"EnvironmentAttributeSystemMixin",
 		"SkyRendererMixin",
-		"SpriteContentsAccessor"
+		"SpriteContentsAccessor",
+		"CameraAccessor"
 	],
 	"injectors": {
 		"defaultRequire": 1

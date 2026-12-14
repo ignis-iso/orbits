@@ -18,6 +18,7 @@ Mod para **Minecraft 26.3 e 26.4** com **Fabric** (um jar para cada versão) que
   - Mercúrio e Vênus nunca se afastam muito do sol (até 28° e 47°): aparecem só como estrela da tarde, logo depois do pôr do sol, ou como estrela da manhã, antes do nascer.
   - Marte, Júpiter e Saturno andam devagar entre as estrelas e, perto da oposição, andam para trás por um tempo (o movimento retrógrado). Marte fica bem mais brilhante quando está perto da Terra.
   - Vênus, o mais brilhante, aparece logo no começo do crepúsculo; os mais fracos esperam o céu escurecer. A lua esconde os planetas quando passa na frente deles, e num eclipse solar total os que estão perto do sol aparecem.
+  - **Com luneta ou mod de zoom**, o ponto vira disco: Vênus e Mercúrio mostram as fases (crescente, meia, gibosa) com o lado iluminado voltado para o sol; Marte, as calotas polares e as manchas escuras girando; Júpiter, as faixas e a Grande Mancha Vermelha girando, com as quatro luas galileanas mudando de lugar de uma noite para a outra; Saturno, os anéis, que abrem e fecham ao longo da órbita dele (de frente a de perfil), e Titã. O tamanho de cada disco segue o tamanho aparente real (Vênus cresce quando chega perto da Terra, Marte na oposição), ampliado 30 vezes. Com zoom, as estrelas continuam pontos, como num telescópio, e os planetas mais brilhantes aparecem também de dia.
   - Para os planetas andarem entre as estrelas como no céu real, as estrelas dão uma volta a menos que o sol por ano: as constelações de cada estação mudam aos poucos (no vanilla elas ficam presas ao sol).
 - **Tudo é calculado a partir do relógio do mundo.** Não há estado salvo nem nada a sincronizar: todos os jogadores com o mod (e as mesmas configurações) veem o mesmo céu, e os eclipses de um mundo são previsíveis.
 
@@ -52,6 +53,8 @@ O comando é do cliente, então funciona em qualquer servidor.
 | `orbitInclination` | `28.0` | quanto (em graus) a lua pode se afastar do caminho do sol. Menos que isso dá mais eclipses; `0` dá um eclipse a cada lua nova e a cada lua cheia. |
 | `realisticMoonSize` | `true` | a lua do tamanho do sol (que varia com a distância), como na vida real. Com `false` ela volta ao tamanho vanilla, menor que o sol, e só há eclipses solares anulares. |
 | `planets` | `true` | mostra os planetas. |
+| `planetMagnification` | `30.0` | quantas vezes maior que na vida real cada planeta é desenhado de perto. Com 30, a luneta já mostra as fases, as faixas e os anéis; mods de zoom mostram mais. |
+| `planetSizes` | `1.0` cada | o tamanho de cada planeta (`mercury`, `venus`, `mars`, `jupiter`, `saturn`) em relação a isso. Para um céu mais fantasioso, com planetas grandes e detalhados a olho nu, use valores como `10` a `40`: eles escondem as estrelas atrás e aparecem de dia como a lua. |
 | `eclipseDarkening` | `true` | escurece o céu, as nuvens e a luz durante um eclipse solar. |
 
 Jogadores no mesmo servidor só veem o mesmo céu se usarem as mesmas opções de órbita.
@@ -61,6 +64,7 @@ Jogadores no mesmo servidor só veem o mesmo céu se usarem as mesmas opções d
 - Só precisa estar no cliente: funciona em qualquer servidor, inclusive vanilla. O servidor continua com a lua vanilla (fase, spawn de mobs e níveis de luz não mudam). Só a imagem muda.
 - A posição e a fase da lua entram pelos atributos de ambiente do jogo (`visual/moon_angle` e `visual/moon_phase`). Outros mods que leem esses atributos, como renderizadores de nuvens que iluminam as nuvens pela lua, veem a lua no lugar certo. Eles só não veem a latitude dela (o quanto ela sai do caminho do sol).
 - Shader packs (Iris) desenham o próprio céu e calculam a lua por conta própria, então não mostram a órbita nem os eclipses.
+- O zoom é lido da projeção com que o mundo é desenhado, então funciona com a luneta e com mods de zoom que estreitam o campo de visão (como Zoomify e Ok Zoomer).
 - Resource packs que trocam as texturas do sol e da lua funcionam: o mod lê a forma do disco (redonda, quadrada ou outra) nas próprias texturas, e o eclipse recorta o sol pela silhueta real da lua. O tamanho do disco usado nas previsões de `/orbits eclipses` continua o do vanilla (o quarto central da textura).
 
 ## Compilar
@@ -80,4 +84,6 @@ Testes:
 ./gradlew runClientGameTest -Pmc=26.4  # abre o jogo e tira screenshots do céu e dos primeiros eclipses
 ```
 
-Os screenshots ficam em `build/<versão>/run/clientGameTest/screenshots/` (ou em `run/clientGameTest/screenshots/`). Com `ORBITS_FOCUS=solar` (ou `lunar`, ou `day`), o teste tira só aquelas fotos.
+Os screenshots ficam em `build/<versão>/run/clientGameTest/screenshots/` (ou em `run/clientGameTest/screenshots/`). Com `ORBITS_FOCUS=solar` (ou `lunar`, `day`, `planets` ou `zoom`), o teste tira só aquelas fotos; as de `zoom` simulam um mod de zoom (10 e 40 vezes) e planetas grandes.
+
+As texturas dos planetas vistos de perto são geradas por `tools/planet_textures.py` (Python com Pillow); rode de novo depois de mudá-lo.

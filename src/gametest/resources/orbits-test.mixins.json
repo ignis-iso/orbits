@@ -1,0 +1,11 @@
+{
+	"required": true,
+	"package": "dev.orbits.test.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"CameraZoomMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

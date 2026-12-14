@@ -17,6 +17,7 @@ import dev.orbits.OrbitsConfig;
 import dev.orbits.orbit.Eclipses;
 import dev.orbits.sky.EclipseMesh;
 import dev.orbits.sky.MoonSky;
+import dev.orbits.orbit.Planets;
 import dev.orbits.sky.PlanetSky;
 import dev.orbits.sky.SkyShapes;
 import dev.orbits.sky.StarMask;
@@ -24,6 +25,7 @@ import java.nio.ByteBuffer;
 import java.util.List;
 import java.util.function.Supplier;
 import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MappableRingBuffer;
 import net.minecraft.client.renderer.SkyRenderer;
@@ -84,6 +86,10 @@ abstract class SkyRendererMixin {
 	@Unique
 	private boolean @Nullable [] orbits$hiddenStars;
 
+	/** The zoom the stars in the buffer were written for. */
+	@Unique
+	private float orbits$starZoom = 1.0F;
+
 	/** Quads in the masked stars this frame, or -1 to draw vanilla's. */
 	@Unique
 	private int orbits$starQuads = -1;
@@ -114,43 +120,75 @@ abstract class SkyRendererMixin {
 		TextureAtlasSprite moon = this.celestialsAtlas.getSprite(Identifier.withDefaultNamespace("moon/" + state.moonPhase.getSerializedName()));
 		double ticks = level.getDefaultClockTime() + (double) partialTicks;
 		List<PlanetSky.Spot> planets = OrbitsConfig.get().planets
-			? PlanetSky.at(ticks, now, moonScale * Eclipses.CORE, sunScale * Eclipses.CORE, state.starBrightness)
+			? PlanetSky.at(ticks, now, moonScale * Eclipses.CORE, sunScale * Eclipses.CORE, state.starBrightness,
+				OrbitsConfig.get().planetView(orbits$zoom(camera)))
 			: List.of();
 		EclipseMesh.Frame frame = EclipseMesh.build(now, sunScale, moonScale, this.celestialsAtlas.getSprite(SUN), moon,
-			planets, this.celestialsAtlas.getSprite(PLANET));
+			planets, this.celestialsAtlas.getSprite(PLANET),
+			name -> this.celestialsAtlas.getSprite(Identifier.fromNamespaceAndPath("orbits", "planet/" + name)));
 		// Written here, before the sky's render pass opens.
 		if (frame.quadCount() > 0) {
 			this.orbits$upload(frame);
 			this.quadIndices.getBuffer(6 * frame.quadCount());
 		}
 		if (state.starBrightness > 0.0F) {
-			this.orbits$maskStars(state, frame);
+			this.orbits$maskStars(state, frame, (float) orbits$zoom(camera));
 		}
 		this.orbits$frame = frame;
 	}
 
+	/**
+	 * How many times the view is magnified against the player's field of view setting: 10 with a
+	 * spyglass. Read from the projection the world is drawn with, so zoom mods count too.
+	 */
 	@Unique
-	private void orbits$maskStars(SkyRenderState state, EclipseMesh.Frame frame) {
+	private static double orbits$zoom(Camera camera) {
+		float fov = ((CameraAccessor) camera).orbits$projection().fov();
+		if (!(fov > 0.0F && fov < 180.0F)) {
+			fov = camera.getFov();
+		}
+		double setting = Minecraft.getInstance().options.fov().get();
+		double zoom = Math.tan(Math.toRadians(setting) / 2.0) / Math.tan(Math.toRadians(fov) / 2.0);
+		return Double.isFinite(zoom) ? Math.max(1.0, zoom) : 1.0;
+	}
+
+	@Unique
+	private void orbits$maskStars(SkyRenderState state, EclipseMesh.Frame frame, float zoom) {
+		// Planets drawn big hide the stars behind their discs too.
+		List<double[]> discs = new java.util.ArrayList<>();
+		for (PlanetSky.Spot spot : frame.planets()) {
+			if (spot.detail() != null && spot.radius() > 0.3F) {
+				discs.add(new double[] {state.sunAngle - spot.elongation() - state.starAngle, spot.latitude(), spot.radius()});
+			}
+		}
 		boolean[] hidden = StarMask.hidden(state.moonAngle - state.starAngle, frame.latitude(), frame.phaseTurn(),
-			frame.moonScale() * Eclipses.CORE, state.sunAngle - state.starAngle, frame.sunScale(), !frame.sun().isEmpty());
-		if (hidden == null || StarMask.bytes() == 0) {
+			frame.moonScale() * Eclipses.CORE, state.sunAngle - state.starAngle, frame.sunScale(), !frame.sun().isEmpty(), discs);
+		// Below a fiftieth more, not zoomed: vanilla's stars as they are.
+		if (zoom < 1.02F) {
+			zoom = 1.0F;
+		}
+		if (hidden == null && zoom == 1.0F || StarMask.bytes() == 0) {
 			this.orbits$hiddenStars = null;
+			this.orbits$starZoom = 1.0F;
 			return;
 		}
-		int kept = 0;
-		for (boolean h : hidden) {
-			kept += h ? 0 : 1;
+		int kept = StarMask.count();
+		if (hidden != null) {
+			for (boolean h : hidden) {
+				kept -= h ? 1 : 0;
+			}
 		}
 		if (this.orbits$stars == null) {
 			this.orbits$stars = new MappableRingBuffer(() -> "Orbits stars", GpuBuffer.USAGE_VERTEX | GpuBuffer.USAGE_MAP_WRITE, StarMask.bytes());
 		}
-		// The same stars hidden as last frame: what is in the buffer already is right.
-		if (!StarMask.same(hidden, this.orbits$hiddenStars)) {
+		// The same stars hidden at the same zoom as last frame: what is in the buffer already is right.
+		if (!StarMask.same(hidden, this.orbits$hiddenStars) || Math.abs(zoom - this.orbits$starZoom) > 0.01F * zoom) {
 			this.orbits$stars.rotate();
 			try (GpuBufferSlice.MappedView view = this.orbits$stars.currentBuffer().map(false, true)) {
-				StarMask.write(hidden, view.data());
+				StarMask.write(hidden, view.data(), zoom);
 			}
 			this.orbits$hiddenStars = hidden;
+			this.orbits$starZoom = zoom;
 		}
 		this.orbits$starQuads = kept;
 	}
@@ -196,16 +234,45 @@ abstract class SkyRendererMixin {
 			return;
 		}
 		GpuBuffer vertices = this.orbits$vertices.currentBuffer();
-		for (PlanetSky.Spot spot : frame.planets()) {
+		for (int i = 0; i < frame.planets().size(); i++) {
+			PlanetSky.Spot spot = frame.planets().get(i);
 			poseStack.pushPose();
 			poseStack.rotate(Axis.XP, sunAngle - spot.elongation());
 			poseStack.rotate(Axis.ZP, spot.latitude());
-			Matrix4f modelView = this.applyCelestialBodyTransform(poseStack, 100.0F, spot.scale());
-			GpuBufferSlice transforms = RenderSystem.getDynamicUniforms()
-				.writeTransform(modelView, new Vector4f(spot.red(), spot.green(), spot.blue(), spot.alpha() * rainBrightness));
-			this.drawCelestialBody(() -> "Planet", renderPass, transforms, this.quadIndices.getBuffer(6), vertices, frame.planetVertex());
+			if (spot.alpha() > 0.0F) {
+				this.orbits$drawPlanetQuad(renderPass, poseStack, vertices, frame.planetVertex(), spot.scale(),
+					spot.red(), spot.green(), spot.blue(), spot.alpha() * rainBrightness);
+			}
+			PlanetSky.Detail detail = spot.detail();
+			if (detail != null && frame.detailVertex()[i] >= 0) {
+				poseStack.pushPose();
+				// Its lit side to the sun (Venus, Mercury); the others keep their equator along the path.
+				poseStack.rotate(Axis.YP, detail.turn());
+				// Discs in their own colours; Venus and Mercury share a white one, tinted.
+				boolean tinted = spot.planet() == Planets.Planet.VENUS || spot.planet() == Planets.Planet.MERCURY;
+				this.orbits$drawPlanetQuad(renderPass, poseStack, vertices, frame.detailVertex()[i], detail.half(),
+					tinted ? spot.red() : 1.0F, tinted ? spot.green() : 1.0F, tinted ? spot.blue() : 1.0F, detail.alpha() * rainBrightness);
+				poseStack.popPose();
+			}
+			for (PlanetSky.Moon moon : spot.moons()) {
+				poseStack.pushPose();
+				// Along the path is about X, across it about Z, as for the planet itself.
+				poseStack.rotate(Axis.XP, moon.along() / 100.0F);
+				poseStack.rotate(Axis.ZP, moon.across() / 100.0F);
+				this.orbits$drawPlanetQuad(renderPass, poseStack, vertices, frame.planetVertex(), moon.half(),
+					moon.red(), moon.green(), moon.blue(), moon.alpha() * rainBrightness);
+				poseStack.popPose();
+			}
 			poseStack.popPose();
 		}
+	}
+
+	@Unique
+	private void orbits$drawPlanetQuad(RenderPass renderPass, PoseStack poseStack, GpuBuffer vertices, int firstVertex, float half,
+			float red, float green, float blue, float alpha) {
+		Matrix4f modelView = this.applyCelestialBodyTransform(poseStack, 100.0F, half);
+		GpuBufferSlice transforms = RenderSystem.getDynamicUniforms().writeTransform(modelView, new Vector4f(red, green, blue, alpha));
+		this.drawCelestialBody(() -> "Planet", renderPass, transforms, this.quadIndices.getBuffer(6), vertices, firstVertex);
 	}
 
 	/** The sun at its configured size. */
