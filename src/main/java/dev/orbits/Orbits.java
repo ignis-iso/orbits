@@ -1,5 +1,6 @@
 package dev.orbits;
 
+import dev.orbits.sky.SolarSystems;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import org.slf4j.Logger;
@@ -12,6 +13,7 @@ public final class Orbits implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		OrbitsConfig.load();
+		SolarSystems.register();
 		ClientCommandRegistrationCallback.EVENT.register((dispatcher, context) -> OrbitsCommand.register(dispatcher));
 	}
 }

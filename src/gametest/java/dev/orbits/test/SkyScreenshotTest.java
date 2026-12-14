@@ -4,7 +4,9 @@ import dev.orbits.OrbitsConfig;
 import dev.orbits.orbit.Eclipses;
 import dev.orbits.orbit.MoonOrbit;
 import dev.orbits.orbit.Planets;
+import dev.orbits.orbit.SolarSystem;
 import dev.orbits.orbit.SunPath;
+import dev.orbits.sky.SolarSystems;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -71,6 +73,12 @@ public class SkyScreenshotTest implements FabricClientGameTest {
 			}
 			if (focus.isEmpty() || focus.equals("planets")) {
 				planetShots(context, world, settings);
+			}
+			if (focus.isEmpty() || focus.equals("config")) {
+				configShots(context);
+			}
+			if (focus.isEmpty() || focus.equals("menagerie")) {
+				menagerieShots(context, world);
 			}
 			if (focus.isEmpty() || focus.equals("planets") || focus.equals("zoom")) {
 				zoomShots(context, world);
@@ -196,17 +204,17 @@ public class SkyScreenshotTest implements FabricClientGameTest {
 			mc.options.cloudStatus().set(net.minecraft.client.CloudStatus.OFF);
 		});
 		for (int day = 0; day < 400; day++) {
-			Planets.Sighting venus = Planets.see(Planets.Planet.VENUS, day * DAY + 12800);
+			Planets.Sighting venus = see("venus", day * DAY + 12800);
 			if (venus.evening() && venus.fromSun() > 40.0) {
 				aim(context, world, day * DAY + 12800, venus.elongation(), venus.latitude(), "planets_venus_dusk");
 				break;
 			}
 		}
 		for (int day = 0; day < 600; day++) {
-			Planets.Sighting mars = Planets.see(Planets.Planet.MARS, day * DAY + 18000);
+			Planets.Sighting mars = see("mars", day * DAY + 18000);
 			if (mars.fromSun() > 175.0) {
 				aim(context, world, day * DAY + 18000, mars.elongation(), mars.latitude(), "planets_mars_opposition");
-				Planets.Sighting later = Planets.see(Planets.Planet.MARS, day * DAY + 21000);
+				Planets.Sighting later = see("mars", day * DAY + 21000);
 				aim(context, world, day * DAY + 21000, later.elongation(), later.latitude(), "planets_mars_opposition_late");
 				break;
 			}
@@ -214,7 +222,7 @@ public class SkyScreenshotTest implements FabricClientGameTest {
 		// The moon closest to a bright planet, high in a dark sky.
 		double best = Double.MAX_VALUE;
 		double when = 0;
-		Planets.Planet which = null;
+		String which = null;
 		for (double t = 0; t < 1500 * DAY; t += 100) {
 			double inDay = ((t % DAY) + DAY) % DAY;
 			if (inDay < 14000 || inDay > 22000) {
@@ -224,8 +232,8 @@ public class SkyScreenshotTest implements FabricClientGameTest {
 			if (SunPath.moonHeight(t, moon) < 0.5) {
 				continue;
 			}
-			for (Planets.Planet planet : new Planets.Planet[] {Planets.Planet.JUPITER, Planets.Planet.VENUS, Planets.Planet.MARS, Planets.Planet.SATURN}) {
-				Planets.Sighting p = Planets.see(planet, t);
+			for (String planet : new String[] {"jupiter", "venus", "mars", "saturn"}) {
+				Planets.Sighting p = see(planet, t);
 				double apart = Math.hypot(MoonOrbit.wrapSigned(p.elongation() - moon.elongation()), p.latitude() - moon.latitude());
 				// Just clear of the moon's disc, to see both.
 				if (apart > 4.0 && apart < best) {
@@ -238,7 +246,7 @@ public class SkyScreenshotTest implements FabricClientGameTest {
 		if (which != null) {
 			MoonOrbit.Position moon = MoonOrbit.at(when, settings.inclination());
 			System.out.printf(Locale.ROOT, "[orbits-test] moon near %s at %.0f, %.1f degrees apart%n", which, when, best);
-			aim(context, world, when, moon.elongation(), moon.latitude(), "planets_moon_and_" + which.name().toLowerCase(Locale.ROOT));
+			aim(context, world, when, moon.elongation(), moon.latitude(), "planets_moon_and_" + which);
 		}
 	}
 
@@ -250,52 +258,146 @@ public class SkyScreenshotTest implements FabricClientGameTest {
 		});
 		// Venus as a crescent in the evening, Mercury too.
 		for (int day = 0; day < 600; day++) {
-			Planets.Sighting venus = Planets.see(Planets.Planet.VENUS, day * DAY + 12900);
+			Planets.Sighting venus = see("venus", day * DAY + 12900);
 			if (venus.evening() && venus.fromSun() > 30.0 && venus.illuminated() < 0.35) {
 				zoomed(context, world, day * DAY + 12900, venus, "zoom_venus_crescent");
 				break;
 			}
 		}
 		for (int day = 0; day < 600; day++) {
-			Planets.Sighting mercury = Planets.see(Planets.Planet.MERCURY, day * DAY + 12700);
+			Planets.Sighting mercury = see("mercury", day * DAY + 12700);
 			if (mercury.evening() && mercury.fromSun() > 22.0) {
 				zoomed(context, world, day * DAY + 12700, mercury, "zoom_mercury");
 				break;
 			}
 		}
 		// The outer planets high at midnight, near opposition.
-		for (Planets.Planet planet : new Planets.Planet[] {Planets.Planet.MARS, Planets.Planet.JUPITER, Planets.Planet.SATURN}) {
+		for (String planet : new String[] {"mars", "jupiter", "saturn"}) {
 			for (int day = 0; day < 3000; day++) {
-				Planets.Sighting s = Planets.see(planet, day * DAY + 18000);
-				boolean rings = planet != Planets.Planet.SATURN || Math.abs(s.ringTilt()) > 15.0;
+				Planets.Sighting s = see(planet, day * DAY + 18000);
+				boolean rings = !planet.equals("saturn") || Math.abs(s.ringTilt()) > 15.0;
 				if (s.fromSun() > 165.0 && rings) {
-					zoomed(context, world, day * DAY + 18000, s, "zoom_" + planet.name().toLowerCase(Locale.ROOT));
+					zoomed(context, world, day * DAY + 18000, s, "zoom_" + planet);
 					break;
 				}
 			}
 		}
 		// Big planets, for a sky out of a story.
 		OrbitsConfig config = OrbitsConfig.get();
-		OrbitsConfig.PlanetSizes before = config.planetSizes;
-		OrbitsConfig.PlanetSizes big = new OrbitsConfig.PlanetSizes();
-		big.mercury = big.venus = big.mars = 15.0;
-		big.jupiter = big.saturn = 12.0;
-		config.planetSizes = big;
+		java.util.Map<String, Double> before = config.planetSizes;
+		config.planetSizes = java.util.Map.of("mercury", 15.0, "venus", 15.0, "mars", 15.0, "jupiter", 12.0, "saturn", 12.0);
 		for (int day = 0; day < 3000; day++) {
-			Planets.Sighting s = Planets.see(Planets.Planet.SATURN, day * DAY + 18000);
+			Planets.Sighting s = see("saturn", day * DAY + 18000);
 			if (s.fromSun() > 165.0 && Math.abs(s.ringTilt()) > 15.0) {
 				aim(context, world, day * DAY + 18000, s.elongation(), s.latitude(), "big_saturn");
 				break;
 			}
 		}
 		for (int day = 0; day < 3000; day++) {
-			Planets.Sighting s = Planets.see(Planets.Planet.JUPITER, day * DAY + 18000);
+			Planets.Sighting s = see("jupiter", day * DAY + 18000);
 			if (s.fromSun() > 165.0) {
 				aim(context, world, day * DAY + 18000, s.elongation(), s.latitude(), "big_jupiter");
 				break;
 			}
 		}
 		config.planetSizes = before;
+	}
+
+	/** The settings screen, as Mod Menu opens it, with each of the mod's solar systems. */
+	private static void configShots(ClientGameTestContext context) {
+		boolean listed = net.fabricmc.loader.api.FabricLoader.getInstance().getEntrypointContainers("modmenu", Object.class).stream()
+			.anyMatch(e -> e.getProvider().getMetadata().getId().equals("orbits"));
+		System.out.printf(Locale.ROOT, "[orbits-test] Mod Menu entrypoint: %s%n", listed);
+		if (!listed) {
+			throw new IllegalStateException("Orbits gives Mod Menu no settings screen");
+		}
+		String before = OrbitsConfig.get().solarSystem;
+		for (String system : new String[] {"orbits:sol", "orbits:menagerie"}) {
+			context.runOnClient(mc -> {
+				OrbitsConfig.get().solarSystem = system;
+				mc.setScreenAndShow(new dev.orbits.OrbitsConfigScreen(null));
+			});
+			context.waitTicks(10);
+			context.takeScreenshot("config_" + system.substring(system.indexOf(':') + 1));
+			// Down to each planet's size.
+			context.getInput().setCursorPos(427, 240);
+			context.getInput().scroll(-20.0);
+			context.waitTicks(5);
+			context.takeScreenshot("config_" + system.substring(system.indexOf(':') + 1) + "_sizes");
+			context.runOnClient(mc -> mc.setScreenAndShow(null));
+			context.waitTicks(2);
+		}
+		OrbitsConfig.get().solarSystem = before;
+	}
+
+	private static Planets.Sighting see(String planet, double ticks) {
+		SolarSystem system = SolarSystems.current();
+		return Planets.see(system, system.body(planet), ticks);
+	}
+
+	/**
+	 * The Menagerie, the fantasy system: each planet at its biggest, high in a dark sky, and the whole
+	 * sky looking along the sun's path at midnight and at dusk.
+	 */
+	private static void menagerieShots(ClientGameTestContext context, TestSingleplayerContext world) {
+		context.runOnClient(mc -> {
+			mc.options.fov().set(70);
+			mc.options.cloudStatus().set(net.minecraft.client.CloudStatus.OFF);
+		});
+		OrbitsConfig config = OrbitsConfig.get();
+		String before = config.solarSystem;
+		config.solarSystem = "orbits:menagerie";
+		SolarSystem system = SolarSystems.current();
+		if (system.body("carousel") == null) {
+			throw new IllegalStateException("The Menagerie did not load");
+		}
+		for (SolarSystem.Body planet : system.planets) {
+			// The night it is closest while up in a dark sky (an inner planet only strays so far from the sun).
+			double away = Math.min(40.0, 0.8 * Math.toDegrees(Math.asin(Math.min(1.0, planet.orbit.axis / system.home.orbit.axis))));
+			double best = Double.MAX_VALUE;
+			double when = -1;
+			for (int day = 0; day < 600; day++) {
+				for (double hour : new double[] {13200, 13500, 18000, 22500, 22800}) {
+					double t = day * DAY + hour;
+					Planets.Sighting s = Planets.see(system, planet, t);
+					double height = SunPath.height(t, s.elongation(), s.latitude());
+					if (s.fromSun() > away && height > 0.2 && s.distance() < best) {
+						best = s.distance();
+						when = t;
+					}
+				}
+			}
+			if (when >= 0) {
+				Planets.Sighting s = Planets.see(system, planet, when);
+				System.out.printf(Locale.ROOT, "[orbits-test] menagerie %s: %.0f%% lit, %.2f away, rings %.1f%n", planet.id,
+					s.illuminated() * 100, s.distance(), s.ringTilt());
+				aim(context, world, when, s.elongation(), s.latitude(), "menagerie_" + planet.id);
+			}
+		}
+		// Pip, the home world's little moon, by night.
+		SolarSystem.HomeMoon pip = system.home.moons.get(0);
+		for (int day = 0; day < 60; day++) {
+			double t = day * DAY + 18000;
+			Planets.HomeSighting s = Planets.see(system, pip, t);
+			if (s.illuminated() > 0.6 && SunPath.height(t, s.elongation(), s.latitude()) > 0.4) {
+				aim(context, world, t, s.elongation(), s.latitude(), "menagerie_pip");
+				break;
+			}
+		}
+		// Its own sun at noon, and eclipsed by the moon.
+		shot(context, world, 6000, "tp @a 0 120 0 0 -90", "menagerie_sun");
+		Eclipses.Settings own = OrbitsConfig.get().orbit();
+		List<Eclipses.Eclipse> eclipses = Eclipses.between(0, 1500 * DAY, own);
+		Eclipses.Eclipse total = first(eclipses, Eclipses.Kind.SOLAR_TOTAL, true, e -> SunPath.sunHeight(e.greatest()) > 0.3);
+		Eclipses.Eclipse partial = first(eclipses, Eclipses.Kind.SOLAR_PARTIAL, true, e -> SunPath.sunHeight(e.greatest()) > 0.3);
+		solarShots(context, world, own, total, "menagerie_solar_total");
+		solarShots(context, world, own, partial, "menagerie_solar_partial");
+		// Overhead at midnight and towards the sunset, a few nights in.
+		for (int day : new int[] {3, 11, 20}) {
+			shot(context, world, day * DAY + 18000, "tp @a 0 120 0 90 -60", "menagerie_midnight_" + day);
+			shot(context, world, day * DAY + 12600, "tp @a 0 120 0 90 -20", "menagerie_dusk_" + day);
+		}
+		config.solarSystem = before;
 	}
 
 	private static void zoomed(ClientGameTestContext context, TestSingleplayerContext world, double ticks, Planets.Sighting s, String name) {

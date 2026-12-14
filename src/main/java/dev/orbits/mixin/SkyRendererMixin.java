@@ -15,11 +15,12 @@ import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import dev.orbits.OrbitsConfig;
 import dev.orbits.orbit.Eclipses;
+import dev.orbits.orbit.SolarSystem;
 import dev.orbits.sky.EclipseMesh;
 import dev.orbits.sky.MoonSky;
-import dev.orbits.orbit.Planets;
 import dev.orbits.sky.PlanetSky;
 import dev.orbits.sky.SkyShapes;
+import dev.orbits.sky.SolarSystems;
 import dev.orbits.sky.StarMask;
 import java.nio.ByteBuffer;
 import java.util.List;
@@ -113,19 +114,25 @@ abstract class SkyRendererMixin {
 			return;
 		}
 		Eclipses.Settings settings = OrbitsConfig.get().orbit();
-		SkyShapes.update(this.celestialsAtlas.getSprite(SUN), this.celestialsAtlas.getSprite(FULL_MOON));
+		SolarSystem.Sun systemSun = SolarSystems.current().sun;
+		Identifier sunId = Identifier.tryParse(systemSun.texture);
+		TextureAtlasSprite sunSprite = this.celestialsAtlas.getSprite(sunId == null ? SUN : sunId);
+		SkyShapes.update(sunSprite, this.celestialsAtlas.getSprite(FULL_MOON));
 		MoonSky.Now now = MoonSky.at(level.getDefaultClockTime() + (double) partialTicks);
 		float sunScale = (float) Eclipses.sunScale(settings);
 		float moonScale = (float) Eclipses.moonScale(now.moon(), settings);
 		TextureAtlasSprite moon = this.celestialsAtlas.getSprite(Identifier.withDefaultNamespace("moon/" + state.moonPhase.getSerializedName()));
 		double ticks = level.getDefaultClockTime() + (double) partialTicks;
 		List<PlanetSky.Spot> planets = OrbitsConfig.get().planets
-			? PlanetSky.at(ticks, now, moonScale * Eclipses.CORE, sunScale * Eclipses.CORE, state.starBrightness,
+			? PlanetSky.at(SolarSystems.current(), ticks, now, moonScale * Eclipses.CORE, sunScale * Eclipses.CORE, state.starBrightness,
 				OrbitsConfig.get().planetView(orbits$zoom(camera)))
 			: List.of();
-		EclipseMesh.Frame frame = EclipseMesh.build(now, sunScale, moonScale, this.celestialsAtlas.getSprite(SUN), moon,
-			planets, this.celestialsAtlas.getSprite(PLANET),
-			name -> this.celestialsAtlas.getSprite(Identifier.fromNamespaceAndPath("orbits", "planet/" + name)));
+		EclipseMesh.Frame frame = EclipseMesh.build(now, sunScale, moonScale, sunSprite, systemSun.rgb(), systemSun.custom(), moon,
+			planets, this.celestialsAtlas.getSprite(PLANET), name -> {
+				// A picture the atlas lacks shows as the missing texture, so a pack's author sees it.
+				Identifier id = Identifier.tryParse(name);
+				return this.celestialsAtlas.getSprite(id == null ? PLANET : id);
+			});
 		// Written here, before the sky's render pass opens.
 		if (frame.quadCount() > 0) {
 			this.orbits$upload(frame);
@@ -234,8 +241,9 @@ abstract class SkyRendererMixin {
 			return;
 		}
 		GpuBuffer vertices = this.orbits$vertices.currentBuffer();
-		for (int i = 0; i < frame.planets().size(); i++) {
-			PlanetSky.Spot spot = frame.planets().get(i);
+		int[] discs = frame.detailVertex();
+		int disc = 0;
+		for (PlanetSky.Spot spot : frame.planets()) {
 			poseStack.pushPose();
 			poseStack.rotate(Axis.XP, sunAngle - spot.elongation());
 			poseStack.rotate(Axis.ZP, spot.latitude());
@@ -243,28 +251,37 @@ abstract class SkyRendererMixin {
 				this.orbits$drawPlanetQuad(renderPass, poseStack, vertices, frame.planetVertex(), spot.scale(),
 					spot.red(), spot.green(), spot.blue(), spot.alpha() * rainBrightness);
 			}
-			PlanetSky.Detail detail = spot.detail();
-			if (detail != null && frame.detailVertex()[i] >= 0) {
-				poseStack.pushPose();
-				// Its lit side to the sun (Venus, Mercury); the others keep their equator along the path.
-				poseStack.rotate(Axis.YP, detail.turn());
-				// Discs in their own colours; Venus and Mercury share a white one, tinted.
-				boolean tinted = spot.planet() == Planets.Planet.VENUS || spot.planet() == Planets.Planet.MERCURY;
-				this.orbits$drawPlanetQuad(renderPass, poseStack, vertices, frame.detailVertex()[i], detail.half(),
-					tinted ? spot.red() : 1.0F, tinted ? spot.green() : 1.0F, tinted ? spot.blue() : 1.0F, detail.alpha() * rainBrightness);
-				poseStack.popPose();
-			}
+			this.orbits$drawDisc(renderPass, poseStack, vertices, spot.detail(), discs[disc++], spot.red(), spot.green(), spot.blue(),
+				rainBrightness);
 			for (PlanetSky.Moon moon : spot.moons()) {
 				poseStack.pushPose();
 				// Along the path is about X, across it about Z, as for the planet itself.
 				poseStack.rotate(Axis.XP, moon.along() / 100.0F);
 				poseStack.rotate(Axis.ZP, moon.across() / 100.0F);
-				this.orbits$drawPlanetQuad(renderPass, poseStack, vertices, frame.planetVertex(), moon.half(),
-					moon.red(), moon.green(), moon.blue(), moon.alpha() * rainBrightness);
+				if (moon.alpha() > 0.0F) {
+					this.orbits$drawPlanetQuad(renderPass, poseStack, vertices, frame.planetVertex(), moon.half(),
+						moon.red(), moon.green(), moon.blue(), moon.alpha() * rainBrightness);
+				}
+				this.orbits$drawDisc(renderPass, poseStack, vertices, moon.detail(), discs[disc++], moon.red(), moon.green(), moon.blue(),
+					rainBrightness);
 				poseStack.popPose();
 			}
 			poseStack.popPose();
 		}
+	}
+
+	/** A body's picture, its lit side turned to the sun; in its own colours, or tinted with the body's. */
+	@Unique
+	private void orbits$drawDisc(RenderPass renderPass, PoseStack poseStack, GpuBuffer vertices, PlanetSky.@Nullable Detail detail,
+			int firstVertex, float red, float green, float blue, float rainBrightness) {
+		if (detail == null || firstVertex < 0) {
+			return;
+		}
+		poseStack.pushPose();
+		poseStack.rotate(Axis.YP, detail.turn());
+		this.orbits$drawPlanetQuad(renderPass, poseStack, vertices, firstVertex, detail.half(),
+			detail.tint() ? red : 1.0F, detail.tint() ? green : 1.0F, detail.tint() ? blue : 1.0F, detail.alpha() * rainBrightness);
+		poseStack.popPose();
 	}
 
 	@Unique
@@ -318,6 +335,11 @@ abstract class SkyRendererMixin {
 	)
 	private void orbits$renderSun(SkyRenderer self, RenderPass renderPass, float rainBrightness, PoseStack poseStack, Operation<Void> original) {
 		EclipseMesh.Frame frame = this.orbits$frame;
+		if (frame != null && frame.sun().isEmpty() && !frame.plainSun().isEmpty() && this.orbits$vertices != null) {
+			// The solar system's own sun.
+			this.orbits$draw("Sun", renderPass, poseStack, frame.sunScale(), frame.plainSun(), rainBrightness);
+			return;
+		}
 		if (frame == null || frame.sun().isEmpty()) {
 			original.call(self, renderPass, rainBrightness, poseStack);
 			return;

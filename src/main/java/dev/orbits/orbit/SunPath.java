@@ -26,8 +26,13 @@ public final class SunPath {
 
 	/** How high the moon is: the sine of its altitude. */
 	public static double moonHeight(double ticks, MoonOrbit.Position moon) {
-		double angle = Math.toRadians(sunAngle(ticks) - moon.elongation());
-		return Math.cos(Math.toRadians(moon.latitude())) * Math.cos(angle);
+		return height(ticks, moon.elongation(), moon.latitude());
+	}
+
+	/** How high a body this far east of the sun (and off its path) is: the sine of its altitude. */
+	public static double height(double ticks, double elongation, double latitude) {
+		double angle = Math.toRadians(sunAngle(ticks) - elongation);
+		return Math.cos(Math.toRadians(latitude)) * Math.cos(angle);
 	}
 
 	/** The timeline's cubic Bézier ease, solved for x by bisection. */

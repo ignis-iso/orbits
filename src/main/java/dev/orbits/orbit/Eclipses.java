@@ -32,7 +32,7 @@ public final class Eclipses {
 
 	/** Half the width of the sun's quad. */
 	public static double sunScale(Settings settings) {
-		return VANILLA_SUN_SCALE * settings.size();
+		return VANILLA_SUN_SCALE * settings.size() * settings.sunSize();
 	}
 
 	/** Half the width of the moon's quad. */
@@ -177,8 +177,12 @@ public final class Eclipses {
 	 * @param inclination       how far (degrees) the moon strays from the sun's path at most
 	 * @param realisticMoonSize the moon as big as the sun, or vanilla's smaller moon
 	 * @param size              the sun's and the moon's size against vanilla's
+	 * @param sunSize           the sun's against that (the moon follows it if realisticMoonSize)
 	 */
-	public record Settings(double inclination, boolean realisticMoonSize, double size) {
+	public record Settings(double inclination, boolean realisticMoonSize, double size, double sunSize) {
+		public Settings(double inclination, boolean realisticMoonSize, double size) {
+			this(inclination, realisticMoonSize, size, 1.0);
+		}
 	}
 
 	public enum Kind {

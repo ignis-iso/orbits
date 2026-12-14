@@ -8,10 +8,14 @@
 		"Orbits contributors"
 	],
 	"license": "MIT",
+	"icon": "assets/orbits/icon.png",
 	"environment": "client",
 	"entrypoints": {
 		"client": [
 			"dev.orbits.Orbits"
+		],
+		"modmenu": [
+			"dev.orbits.OrbitsModMenu"
 		]
 	},
 	"mixins": [
@@ -25,5 +29,8 @@
 		"minecraft": "${minecraft_dependency}",
 		"java": ">=25",
 		"fabric-api": "*"
+	},
+	"suggests": {
+		"modmenu": "*"
 	}
 }

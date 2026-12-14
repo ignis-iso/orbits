@@ -26,7 +26,7 @@ public final class EclipseMesh {
 	private static final int PENUMBRA_STEPS = 12;
 	/** Steps of how much of a texel of the sun the moon covers. */
 	private static final int COVER_STEPS = 8;
-	public static final int MAX_QUADS = 4 + MAX_GRID * MAX_GRID;
+	public static final int MAX_QUADS = 4 + MAX_GRID * MAX_GRID + PlanetSky.MAX_DETAILS;
 
 	private EclipseMesh() {
 	}
@@ -42,42 +42,72 @@ public final class EclipseMesh {
 	 * @param phaseTurn how much the moon turns about its own axis so its lit side faces the sun (radians)
 	 * @param sunScale  half the width of the sun's quad
 	 * @param moonScale half the width of the moon's quad
-	 * @param sun       the sun's pieces around the moon (none if the moon hides all of it); empty to draw it as vanilla does
+	 * @param sun       the sun's pieces around the moon (none if the moon hides all of it); empty when there is no eclipse
+	 * @param plainSun  the whole sun, when the solar system gives it its own picture or colour; empty to draw vanilla's
 	 * @param moon      the moon's shaded texels; empty to draw it as vanilla does
 	 * @param planets   the planets to draw, each with the one planet quad
 	 * @param planetVertex the planet quad's first vertex
-	 * @param detailVertex the first vertex of each planet's disc, in the order of {@code planets} (-1 for none)
+	 * @param detailVertex the first vertex of each disc (-1 for none): of each planet in the order of
+	 *                     {@code planets}, then of each of its moons, before the next planet
 	 * @param vertices  x, z, u, v of each vertex, four to a quad
 	 */
-	public record Frame(float latitude, float phaseTurn, float sunScale, float moonScale, List<Group> sun, List<Group> moon,
+	public record Frame(float latitude, float phaseTurn, float sunScale, float moonScale, List<Group> sun, List<Group> plainSun, List<Group> moon,
 			List<PlanetSky.Spot> planets, int planetVertex, int[] detailVertex, float[] vertices) {
 		public int quadCount() {
 			return vertices.length / 16;
 		}
 	}
 
-	public static Frame build(MoonSky.Now now, float sunScale, float moonScale, TextureAtlasSprite sunSprite, TextureAtlasSprite moonSprite,
-			List<PlanetSky.Spot> planets, TextureAtlasSprite planetSprite, Function<String, TextureAtlasSprite> detailSprites) {
+	/**
+	 * @param sunTint    the solar system's colour for the sun, 0xRRGGBB
+	 * @param customSun  whether the solar system's sun differs from vanilla's, so the mod draws it
+	 */
+	public static Frame build(MoonSky.Now now, float sunScale, float moonScale, TextureAtlasSprite sunSprite, int sunTint, boolean customSun,
+			TextureAtlasSprite moonSprite, List<PlanetSky.Spot> planets, TextureAtlasSprite planetSprite,
+			Function<String, TextureAtlasSprite> detailSprites) {
 		Quads quads = new Quads();
-		List<Group> sun = sunAroundMoon(now.occulted(), now.totality(), sunSprite, quads);
+		float r = (sunTint >> 16 & 0xFF) / 255.0F;
+		float g = (sunTint >> 8 & 0xFF) / 255.0F;
+		float b = (sunTint & 0xFF) / 255.0F;
+		List<Group> sun = sunAroundMoon(now.occulted(), now.totality(), sunSprite, quads, r, g, b);
+		List<Group> plainSun = List.of();
+		if (sun.isEmpty() && customSun) {
+			int first = quads.count();
+			quads.sun(sunSprite, -1, -1, 1, 1);
+			plainSun = List.of(new Group(first * 4, 1, r, g, b));
+		}
 		List<Group> moon = moonInShadow(now.lunar(), moonScale, SkyShapes.moon(), moonSprite, quads);
 		int planetVertex = quads.count() * 4;
 		if (!planets.isEmpty()) {
 			quads.sun(planetSprite, -1, -1, 1, 1);
 		}
-		int[] detailVertex = new int[planets.size()];
-		for (int i = 0; i < planets.size(); i++) {
-			PlanetSky.Detail detail = planets.get(i).detail();
-			detailVertex[i] = detail == null ? -1 : quads.count() * 4;
-			if (detail != null) {
-				quads.planet(detailSprites.apply(detail.sprite()), detail.flip());
+		int discs = 0;
+		for (PlanetSky.Spot spot : planets) {
+			discs += 1 + spot.moons().size();
+		}
+		int[] detailVertex = new int[discs];
+		int i = 0;
+		for (PlanetSky.Spot spot : planets) {
+			detailVertex[i++] = disc(spot.detail(), quads, detailSprites);
+			for (PlanetSky.Moon satellite : spot.moons()) {
+				detailVertex[i++] = disc(satellite.detail(), quads, detailSprites);
 			}
 		}
 		return new Frame((float) Math.toRadians(now.moon().latitude()), (float) Eclipses.phaseRotation(now.moon()), sunScale, moonScale,
-				sun, moon, planets, planetVertex, detailVertex, quads.toArray());
+				sun, plainSun, moon, planets, planetVertex, detailVertex, quads.toArray());
 	}
 
-	private static List<Group> sunAroundMoon(@Nullable Occultation occulted, double totality, TextureAtlasSprite sprite, Quads quads) {
+	private static int disc(PlanetSky.@Nullable Detail detail, Quads quads, Function<String, TextureAtlasSprite> sprites) {
+		if (detail == null) {
+			return -1;
+		}
+		int first = quads.count() * 4;
+		quads.planet(sprites.apply(detail.sprite()), detail.flip(), detail.mirror());
+		return first;
+	}
+
+	private static List<Group> sunAroundMoon(@Nullable Occultation occulted, double totality, TextureAtlasSprite sprite, Quads quads,
+			float red, float green, float blue) {
 		if (occulted == null) {
 			return List.of();
 		}
@@ -100,8 +130,12 @@ public final class EclipseMesh {
 			}
 		}
 		// In totality the sun's glow around the moon brightens into a pearly white corona.
+		// The corona is the same pearly white whatever the sun's colour.
 		float glow = 1.0F + 1.5F * (float) totality;
-		float blue = glow + 1.5F * (float) totality;
+		float t = (float) totality;
+		float r0 = glow * (red + (1.0F - red) * t);
+		float g0 = glow * (green + (1.0F - green) * t);
+		float b0 = (glow + 1.5F * t) * (blue + (1.0F - blue) * t);
 		List<Group> groups = new ArrayList<>();
 		// Away from the moon, the sun in up to four pieces, with the uncovered texels near it.
 		int first = quads.count();
@@ -113,7 +147,7 @@ public final class EclipseMesh {
 			quads.sun(sprite, edge(cell[0], grid), edge(cell[1], grid), edge(cell[0] + 1, grid), edge(cell[1] + 1, grid));
 		}
 		if (quads.count() > first) {
-			groups.add(new Group(first * 4, quads.count() - first, glow, glow, blue));
+			groups.add(new Group(first * 4, quads.count() - first, r0, g0, b0));
 		}
 		for (int step = 1; step < COVER_STEPS; step++) {
 			first = quads.count();
@@ -122,7 +156,7 @@ public final class EclipseMesh {
 			}
 			if (quads.count() > first) {
 				float left = 1.0F - step / (float) COVER_STEPS;
-				groups.add(new Group(first * 4, quads.count() - first, glow * left, glow * left, blue * left));
+				groups.add(new Group(first * 4, quads.count() - first, r0 * left, g0 * left, b0 * left));
 			}
 		}
 		if (groups.isEmpty()) {
@@ -243,19 +277,22 @@ public final class EclipseMesh {
 
 		/**
 		 * A planet's picture over the whole quad, its equator (the picture's left to right) along the
-		 * sun's path, z, and its north up, towards -x; {@code flip} turns it upside down.
+		 * sun's path, z, and its north up, towards -x; {@code flip} turns it upside down, {@code mirror}
+		 * east to west.
 		 */
-		void planet(TextureAtlasSprite sprite, boolean flip) {
+		void planet(TextureAtlasSprite sprite, boolean flip, boolean mirror) {
 			float top = flip ? sprite.getV1() : sprite.getV0();
 			float bottom = flip ? sprite.getV0() : sprite.getV1();
+			float left = mirror ? sprite.getU1() : sprite.getU0();
+			float right = mirror ? sprite.getU0() : sprite.getU1();
 			if (size + 16 > data.length) {
 				data = java.util.Arrays.copyOf(data, data.length * 2);
 			}
 			// The same corners and winding as quad(-1, -1, 1, 1), with u from z and v from x.
-			put(-1, -1, sprite.getU0(), top);
-			put(1, -1, sprite.getU0(), bottom);
-			put(1, 1, sprite.getU1(), bottom);
-			put(-1, 1, sprite.getU1(), top);
+			put(-1, -1, left, top);
+			put(1, -1, left, bottom);
+			put(1, 1, right, bottom);
+			put(-1, 1, right, top);
 		}
 
 		/** A piece of the moon's quad: vanilla maps x to U1..U0 and z to V1..V0. */

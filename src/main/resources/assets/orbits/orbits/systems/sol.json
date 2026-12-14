@@ -1,0 +1,77 @@
+{
+	"name": "Sol",
+	"day": 0.27090553,
+	"year": 365.25636,
+	"sun": {"texture": "minecraft:sun", "color": "#FFFFFF", "size": 1.0},
+	"home": {
+		"orbit": {"axis": 1.0, "eccentricity": 0.0167, "inclination": 0.0, "node": 0.0, "longitude": 100.46, "perihelion": 102.94},
+		"moons": []
+	},
+	"planets": [
+		{
+			"id": "mercury",
+			"name": "Mercury",
+			"orbit": {"axis": 0.38710, "eccentricity": 0.2056, "inclination": 7.005, "node": 48.33, "longitude": 252.25, "perihelion": 77.46},
+			"color": "#E7DED2",
+			"brightness": 0.5,
+			"point": 0.26,
+			"diameter": 6.74,
+			"rotation": 58.65,
+			"look": {"texture": "orbits:planet/phase", "phases": 16, "fill": 0.90625, "tint": true}
+		},
+		{
+			"id": "venus",
+			"name": "Venus",
+			"orbit": {"axis": 0.72333, "eccentricity": 0.0068, "inclination": 3.395, "node": 76.68, "longitude": 181.98, "perihelion": 131.53},
+			"color": "#FFFBEB",
+			"brightness": 1.0,
+			"point": 0.38,
+			"diameter": 16.92,
+			"rotation": -243.0,
+			"look": {"texture": "orbits:planet/phase", "phases": 16, "fill": 0.90625, "tint": true}
+		},
+		{
+			"id": "mars",
+			"name": "Mars",
+			"orbit": {"axis": 1.52366, "eccentricity": 0.0934, "inclination": 1.850, "node": 49.56, "longitude": 355.45, "perihelion": 336.04},
+			"color": "#FFA77A",
+			"brightness": 0.68,
+			"point": 0.29,
+			"diameter": 9.36,
+			"rotation": 1.026,
+			"look": {"texture": "orbits:planet/mars", "turns": 12, "fill": 0.90625}
+		},
+		{
+			"id": "jupiter",
+			"name": "Jupiter",
+			"orbit": {"axis": 5.20336, "eccentricity": 0.0484, "inclination": 1.304, "node": 100.46, "longitude": 34.40, "perihelion": 14.73},
+			"color": "#FFF4DF",
+			"brightness": 0.85,
+			"point": 0.34,
+			"diameter": 196.74,
+			"rotation": 0.4135,
+			"look": {"texture": "orbits:planet/jupiter", "turns": 16, "fill": 0.9375},
+			"moons": [
+				{"name": "Io", "radius": 5.905, "period": 1.769, "start": 40.0, "brightness": 0.62, "color": "#FFF0C8", "size": 0.0260},
+				{"name": "Europa", "radius": 9.397, "period": 3.551, "start": 170.0, "brightness": 0.58, "color": "#F4F0EA", "size": 0.0223},
+				{"name": "Ganymede", "radius": 14.99, "period": 7.155, "start": 285.0, "brightness": 0.70, "color": "#E6E0D8", "size": 0.0377},
+				{"name": "Callisto", "radius": 26.37, "period": 16.689, "start": 95.0, "brightness": 0.48, "color": "#C8C0B4", "size": 0.0345}
+			]
+		},
+		{
+			"id": "saturn",
+			"name": "Saturn",
+			"orbit": {"axis": 9.53707, "eccentricity": 0.0539, "inclination": 2.486, "node": 113.66, "longitude": 49.94, "perihelion": 92.43},
+			"color": "#F7E3B0",
+			"brightness": 0.6,
+			"point": 0.28,
+			"diameter": 165.6,
+			"rotation": 0.4440,
+			"look": {"texture": "orbits:planet/saturn", "rings": 10, "ringStep": 3.0, "fill": 0.35416667},
+			"rings": {"tilt": 26.73, "equinox": 173.6},
+			"moons": [
+				{"name": "Titan", "radius": 20.27, "period": 15.945, "start": 210.0, "brightness": 0.32, "color": "#FFD89A", "size": 0.0442}
+			]
+		}
+	]
+}

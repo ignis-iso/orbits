@@ -50,7 +50,7 @@ public final class MoonLayers {
 		// The stars turn once a year less than the sun, so that the sun, the moon and the planets move
 		// against them; vanilla keeps them fixed to the sun.
 		builder.addTimeBasedLayer(EnvironmentAttributes.STAR_ANGLE,
-				(base, tick) -> (base + (float) Planets.sunLongitude(level.getDefaultClockTime())) % 360.0F);
+				(base, tick) -> (base + (float) Planets.sunLongitude(SolarSystems.current(), level.getDefaultClockTime())) % 360.0F);
 		builder.addTimeBasedLayer(EnvironmentAttributes.STAR_BRIGHTNESS, (base, tick) -> {
 			if (!OrbitsConfig.get().eclipseDarkening) {
 				return base;

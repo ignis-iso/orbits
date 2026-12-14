@@ -2,10 +2,13 @@ package dev.orbits;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import dev.orbits.orbit.Eclipses;
 import dev.orbits.orbit.MoonOrbit;
 import dev.orbits.orbit.Planets;
+import dev.orbits.orbit.SolarSystem;
 import dev.orbits.sky.MoonSky;
+import dev.orbits.sky.SolarSystems;
 import java.util.List;
 import java.util.Locale;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
@@ -34,8 +37,21 @@ final class OrbitsCommand {
 				.then(ClientCommands.argument("count", IntegerArgumentType.integer(1, 30))
 					.executes(c -> eclipses(c.getSource(), IntegerArgumentType.getInteger(c, "count")))))
 			.then(ClientCommands.literal("planets").executes(c -> planets(c.getSource())))
+			.then(ClientCommands.literal("system")
+				.executes(c -> systems(c.getSource()))
+				.then(ClientCommands.argument("id", StringArgumentType.greedyString())
+					.suggests((c, builder) -> {
+						for (String id : SolarSystems.all().keySet()) {
+							if (id.startsWith(builder.getRemainingLowerCase())) {
+								builder.suggest(id);
+							}
+						}
+						return builder.buildFuture();
+					})
+					.executes(c -> system(c.getSource(), StringArgumentType.getString(c, "id")))))
 			.then(ClientCommands.literal("reload").executes(c -> {
 				OrbitsConfig.load();
+				SolarSystems.reloadConfigFolder();
 				c.getSource().sendFeedback(Component.translatable("orbits.command.reloaded"));
 				return 1;
 			})));
@@ -69,9 +85,10 @@ final class OrbitsCommand {
 
 	private static int planets(FabricClientCommandSource source) {
 		double ticks = source.getLevel().getDefaultClockTime();
+		SolarSystem system = SolarSystems.current();
 		source.sendFeedback(Component.translatable("orbits.command.planets").withStyle(ChatFormatting.YELLOW));
-		for (Planets.Planet planet : Planets.Planet.values()) {
-			Planets.Sighting s = Planets.see(planet, ticks);
+		for (SolarSystem.Body planet : system.planets) {
+			Planets.Sighting s = Planets.see(system, planet, ticks);
 			double from = s.fromSun();
 			String key;
 			if (from < 12.0) {
@@ -85,12 +102,38 @@ final class OrbitsCommand {
 			}
 			Component side = Component.translatable(s.evening() ? "orbits.command.behind_sun" : "orbits.command.ahead_of_sun", degrees(from));
 			MutableComponent line = Component.literal(" ");
-			line.append(Component.translatable("orbits.planet." + planet.name().toLowerCase(Locale.ROOT))
-				.withColor(planet.color & 0xFFFFFF));
+			line.append(Component.translatableWithFallback("orbits.planet." + planet.id, planet.name).withColor(planet.rgb()));
 			line.append(Component.literal(": "));
 			line.append(Component.translatable(key, side));
 			source.sendFeedback(line);
 		}
+		return 1;
+	}
+
+	private static int systems(FabricClientCommandSource source) {
+		String current = OrbitsConfig.get().solarSystem();
+		source.sendFeedback(Component.translatable("orbits.command.systems").withStyle(ChatFormatting.YELLOW));
+		SolarSystems.all().forEach((id, system) -> {
+			MutableComponent line = Component.literal(id.equals(current) ? " > " : "   ");
+			line.append(Component.literal(id).withStyle(id.equals(current) ? ChatFormatting.AQUA : ChatFormatting.WHITE));
+			if (!system.name.isEmpty()) {
+				line.append(Component.literal(" — " + system.name).withStyle(ChatFormatting.GRAY));
+			}
+			source.sendFeedback(line);
+		});
+		return 1;
+	}
+
+	private static int system(FabricClientCommandSource source, String id) {
+		String wanted = id.trim().toLowerCase(Locale.ROOT);
+		if (SolarSystems.get(wanted) == null && !(wanted.equals(SolarSystems.DEFAULT))) {
+			source.sendError(Component.translatable("orbits.command.no_system", wanted));
+			return 0;
+		}
+		OrbitsConfig config = OrbitsConfig.get().copy();
+		config.solarSystem = wanted;
+		OrbitsConfig.set(config);
+		source.sendFeedback(Component.translatable("orbits.command.system_set", wanted).withStyle(ChatFormatting.AQUA));
 		return 1;
 	}
 

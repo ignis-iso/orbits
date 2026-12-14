@@ -1,0 +1,89 @@
+{
+	"name": "The Menagerie",
+	"day": 1.0,
+	"year": 48.0,
+	"sun": {"texture": "orbits:menagerie/sun", "color": "#FFFFFF", "size": 1.3},
+	"home": {
+		"orbit": {"axis": 1.0, "eccentricity": 0.02, "inclination": 0.0, "node": 0.0, "longitude": 0.0, "perihelion": 90.0},
+		"moons": [
+			{
+				"id": "pip",
+				"name": "Pip",
+				"period": 3.5,
+				"start": 120.0,
+				"inclination": 9.0,
+				"node": 40.0,
+				"diameter": 3.5,
+				"brightness": 0.9,
+				"color": "#D8D4CC",
+				"look": {"texture": "orbits:menagerie/pip", "phases": 8, "fill": 0.90625}
+			}
+		]
+	},
+	"planets": [
+		{
+			"id": "cinder",
+			"name": "Cinder",
+			"orbit": {"axis": 0.42, "eccentricity": 0.06, "inclination": 4.0, "node": 30.0, "longitude": 200.0, "perihelion": 10.0},
+			"color": "#FF9A5C",
+			"brightness": 0.8,
+			"point": 0.4,
+			"diameter": 380.0,
+			"rotation": 2.0,
+			"look": {"texture": "orbits:menagerie/cinder", "phases": 8, "turns": 8, "fill": 0.9375}
+		},
+		{
+			"id": "verdance",
+			"name": "Verdance",
+			"orbit": {"axis": 0.70, "eccentricity": 0.03, "inclination": 2.5, "node": 110.0, "longitude": 60.0, "perihelion": 200.0},
+			"color": "#9FE3A0",
+			"brightness": 1.0,
+			"point": 0.45,
+			"diameter": 420.0,
+			"rotation": 1.3,
+			"look": {"texture": "orbits:menagerie/verdance", "phases": 8, "turns": 8, "fill": 0.9375}
+		},
+		{
+			"id": "brine",
+			"name": "Brine",
+			"orbit": {"axis": 1.5, "eccentricity": 0.05, "inclination": 3.0, "node": 250.0, "longitude": 150.0, "perihelion": 300.0},
+			"color": "#7FB6FF",
+			"brightness": 0.9,
+			"point": 0.42,
+			"diameter": 600.0,
+			"rotation": 0.9,
+			"look": {"texture": "orbits:menagerie/brine", "phases": 8, "turns": 8, "fill": 0.9375},
+			"moons": [
+				{"name": "Skerry", "radius": 3.2, "period": 2.5, "start": 60.0, "brightness": 0.8, "color": "#CFC6BA", "size": 0.2}
+			]
+		},
+		{
+			"id": "carousel",
+			"name": "Carousel",
+			"orbit": {"axis": 2.7, "eccentricity": 0.04, "inclination": 1.5, "node": 80.0, "longitude": 300.0, "perihelion": 40.0},
+			"color": "#E8C8F0",
+			"brightness": 0.95,
+			"point": 0.5,
+			"diameter": 2200.0,
+			"rotation": 0.6,
+			"look": {"texture": "orbits:menagerie/carousel", "rings": 6, "ringStep": 4.0, "turns": 8, "fill": 0.40},
+			"rings": {"tilt": 20.0, "equinox": 30.0},
+			"moons": [
+				{"name": "Bead", "radius": 3.1, "period": 1.2, "start": 0.0, "brightness": 0.8, "color": "#F2E6D0", "size": 0.12},
+				{"name": "Button", "radius": 4.4, "period": 2.1, "start": 140.0, "brightness": 0.8, "color": "#E0B090", "size": 0.09},
+				{"name": "Thimble", "radius": 6.3, "period": 3.6, "start": 250.0, "brightness": 0.8, "color": "#C8D8E8", "size": 0.15}
+			]
+		},
+		{
+			"id": "rime",
+			"name": "Rime",
+			"orbit": {"axis": 4.2, "eccentricity": 0.08, "inclination": 5.0, "node": 170.0, "longitude": 20.0, "perihelion": 120.0},
+			"color": "#CDEBFF",
+			"brightness": 0.7,
+			"point": 0.32,
+			"diameter": 900.0,
+			"rotation": 1.7,
+			"look": {"texture": "orbits:menagerie/rime", "turns": 8, "fill": 0.9375}
+		}
+	]
+}
