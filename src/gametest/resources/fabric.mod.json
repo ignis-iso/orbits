@@ -1,0 +1,12 @@
+{
+	"schemaVersion": 1,
+	"id": "orbits-test",
+	"version": "1.0.0",
+	"name": "Orbits test",
+	"environment": "*",
+	"entrypoints": {
+		"fabric-client-gametest": [
+			"dev.orbits.test.SkyScreenshotTest"
+		]
+	}
+}

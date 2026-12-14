@@ -1,0 +1,29 @@
+{
+	"schemaVersion": 1,
+	"id": "orbits",
+	"version": "${version}",
+	"name": "Orbits",
+	"description": "The moon follows its own orbit instead of staying opposite the sun: it rises later every day, shows up in the daytime sky, and now and then eclipses the sun or turns red in the Earth's shadow.",
+	"authors": [
+		"Orbits contributors"
+	],
+	"license": "MIT",
+	"environment": "client",
+	"entrypoints": {
+		"client": [
+			"dev.orbits.Orbits"
+		]
+	},
+	"mixins": [
+		{
+			"config": "orbits.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "${minecraft_dependency}",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}

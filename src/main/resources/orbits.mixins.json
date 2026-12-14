@@ -1,0 +1,13 @@
+{
+	"required": true,
+	"package": "dev.orbits.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"EnvironmentAttributeSystemMixin",
+		"SkyRendererMixin",
+		"SpriteContentsAccessor"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}
