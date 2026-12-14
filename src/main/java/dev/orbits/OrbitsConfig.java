@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParseException;
 import dev.orbits.orbit.Eclipses;
+import dev.orbits.orbit.NightLight;
 import dev.orbits.sky.PlanetSky;
 import dev.orbits.sky.SolarSystems;
 import java.io.IOException;
@@ -54,6 +55,12 @@ public final class OrbitsConfig {
 	public Map<String, Double> planetSizes = defaultSizes();
 	/** The sky, the clouds and the light dim while the moon covers the sun. */
 	public boolean eclipseDarkening = true;
+	/**
+	 * The night's light: "vanilla" (every night alike), "moon" (brighter with a full moon high in
+	 * the sky, darker with a new moon) or "dark" (only the moon lights the night: without it,
+	 * whatever has no light of its own is black, caves too).
+	 */
+	public NightLight.Mode nightLight = NightLight.Mode.MOON;
 
 	private static Map<String, Double> defaultSizes() {
 		Map<String, Double> sizes = new LinkedHashMap<>();

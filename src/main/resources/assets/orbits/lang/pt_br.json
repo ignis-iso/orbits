@@ -73,5 +73,13 @@
 	"orbits.config.show_planets": "Mostrar planetas",
 	"orbits.config.show_planets.tooltip": "Os planetas entre as estrelas.",
 	"orbits.config.sun_size": "Tamanho do sol",
-	"orbits.config.sun_size.tooltip": "O tamanho do sol, vezes o do próprio sistema solar. A lua acompanha quando está do tamanho do sol."
+	"orbits.config.sun_size.tooltip": "O tamanho do sol, vezes o do próprio sistema solar. A lua acompanha quando está do tamanho do sol.",
+	"orbits.config.night": "Noite",
+	"orbits.config.night_light": "Luz da noite",
+	"orbits.config.night_light.vanilla": "Padrão",
+	"orbits.config.night_light.vanilla.tooltip": "Toda noite tão clara quanto a do vanilla, seja qual for a lua.",
+	"orbits.config.night_light.moon": "Pela lua",
+	"orbits.config.night_light.moon.tooltip": "A lua cheia alta no céu ilumina a noite um pouco mais que o vanilla; uma lua crescente, menos; com lua nova, ou a lua abaixo do horizonte, sobra só a luz das estrelas. Nuvens de chuva e eclipses lunares a escurecem.",
+	"orbits.config.night_light.dark": "Escuridão total",
+	"orbits.config.night_light.dark.tooltip": "Só as luzes grandes do céu iluminam: com lua nova, com a lua abaixo do horizonte ou na sombra da Terra, ou com o sol num eclipse total, o que não tem luz própria fica um breu (cavernas também, de dia e de noite). Leve tochas."
 }

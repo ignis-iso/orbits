@@ -1,6 +1,7 @@
 package dev.orbits;
 
 import com.mojang.serialization.Codec;
+import dev.orbits.orbit.NightLight;
 import dev.orbits.orbit.SolarSystem;
 import dev.orbits.sky.SolarSystems;
 import java.util.ArrayList;
@@ -11,6 +12,7 @@ import java.util.function.DoubleConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.OptionInstance;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.options.OptionsSubScreen;
@@ -52,6 +54,9 @@ public final class OrbitsConfigScreen extends OptionsSubScreen {
 			logSlider("sun_size", 0.25, 4.0, draft.sunSize, v -> draft.sunSize = v),
 			toggle("realistic_moon_size", draft.realisticMoonSize, v -> draft.realisticMoonSize = v),
 			toggle("eclipse_darkening", draft.eclipseDarkening, v -> draft.eclipseDarkening = v));
+
+		this.list.addHeader(Component.translatable("orbits.config.night"));
+		this.list.addBig(nightLight());
 
 		this.list.addHeader(Component.translatable("orbits.config.planets"));
 		this.list.addSmall(toggle("show_planets", draft.planets, v -> draft.planets = v), system());
@@ -124,6 +129,20 @@ public final class OrbitsConfigScreen extends OptionsSubScreen {
 					this.rebuild(draft);
 				}
 			});
+	}
+
+	/** The night's light: vanilla's, from the moon, or from the moon alone. */
+	private OptionInstance<NightLight.Mode> nightLight() {
+		NightLight.Mode current = draft.nightLight == null ? NightLight.Mode.MOON : draft.nightLight;
+		return new OptionInstance<>("orbits.config.night_light",
+			mode -> Tooltip.create(Component.translatable("orbits.config.night_light." + key(mode) + ".tooltip")),
+			(caption, mode) -> Component.translatable("orbits.config.night_light." + key(mode)),
+			new OptionInstance.Enum<>(List.of(NightLight.Mode.values()), Codec.STRING.xmap(NightLight.Mode::valueOf, NightLight.Mode::name)),
+			current, mode -> draft.nightLight = mode);
+	}
+
+	private static String key(NightLight.Mode mode) {
+		return mode.name().toLowerCase(Locale.ROOT);
 	}
 
 	private static OptionInstance<Boolean> toggle(String key, boolean value, java.util.function.Consumer<Boolean> set) {

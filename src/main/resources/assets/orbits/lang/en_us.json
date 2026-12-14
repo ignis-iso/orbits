@@ -73,5 +73,13 @@
 	"orbits.config.show_planets": "Show planets",
 	"orbits.config.show_planets.tooltip": "The planets among the stars.",
 	"orbits.config.sun_size": "Sun size",
-	"orbits.config.sun_size.tooltip": "The sun's size, times the solar system's own. The moon follows it when it is as big as the sun."
+	"orbits.config.sun_size.tooltip": "The sun's size, times the solar system's own. The moon follows it when it is as big as the sun.",
+	"orbits.config.night": "Night",
+	"orbits.config.night_light": "Night light",
+	"orbits.config.night_light.vanilla": "Vanilla",
+	"orbits.config.night_light.vanilla.tooltip": "Every night as bright as vanilla's, whatever the moon.",
+	"orbits.config.night_light.moon": "From the moon",
+	"orbits.config.night_light.moon.tooltip": "A full moon high in the sky lights the night a little more than vanilla; a crescent less; with a new moon, or the moon below the horizon, only starlight is left. Rain clouds and lunar eclipses dim it.",
+	"orbits.config.night_light.dark": "Total darkness",
+	"orbits.config.night_light.dark.tooltip": "Only big lights in the sky light the land: with a new moon, the moon below the horizon or in the Earth's shadow, or the sun in a total eclipse, whatever has no light of its own is pitch black (caves too, day and night). Bring torches."
 }

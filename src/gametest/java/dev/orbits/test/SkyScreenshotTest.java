@@ -83,6 +83,9 @@ public class SkyScreenshotTest implements FabricClientGameTest {
 			if (focus.isEmpty() || focus.equals("planets") || focus.equals("zoom")) {
 				zoomShots(context, world);
 			}
+			if (focus.isEmpty() || focus.equals("night")) {
+				nightShots(context, world, settings, eclipses);
+			}
 			if (focus.isEmpty() || focus.equals("lunar")) {
 				Eclipses.Eclipse lunar = first(eclipses, Eclipses.Kind.LUNAR_TOTAL, true,
 					e -> SunPath.moonHeight(e.greatest(), MoonOrbit.at(e.greatest(), settings.inclination())) > 0.3);
@@ -194,6 +197,41 @@ public class SkyScreenshotTest implements FabricClientGameTest {
 		world.getConnection().waitForChunksRender();
 		context.waitTicks(20);
 		context.takeScreenshot(name);
+	}
+
+	/** The same land at night with a full, a quarter and a new moon, in each of the night light modes. */
+	private static void nightShots(ClientGameTestContext context, TestSingleplayerContext world, Eclipses.Settings settings,
+			List<Eclipses.Eclipse> eclipses) {
+		// A few lights of their own, which every mode leaves alone.
+		world.getServer().runCommand("setblock 4 -60 40 minecraft:torch");
+		world.getServer().runCommand("setblock -12 -60 56 minecraft:lantern");
+		world.getServer().runCommand("fill -2 -60 28 0 -58 30 minecraft:cobblestone");
+		context.runOnClient(mc -> mc.options.fov().set(70));
+		dev.orbits.orbit.NightLight.Mode before = OrbitsConfig.get().nightLight;
+		double[] times = {0 * DAY + 18000, 6 * DAY + 13600, 4 * DAY + 18000};
+		String[] moons = {"full", "quarter", "new"};
+		for (dev.orbits.orbit.NightLight.Mode mode : dev.orbits.orbit.NightLight.Mode.values()) {
+			context.runOnClient(mc -> OrbitsConfig.get().nightLight = mode);
+			for (int i = 0; i < times.length; i++) {
+				shot(context, world, times[i], "tp @a 0 -57 0 0 5", "night_" + mode.name().toLowerCase(Locale.ROOT) + "_" + moons[i]);
+			}
+		}
+		// No big light in the sky: a total solar eclipse at its greatest, and the full moon in the Earth's shadow.
+		Eclipses.Eclipse solar = first(eclipses, Eclipses.Kind.SOLAR_TOTAL, true, e -> SunPath.sunHeight(e.greatest()) > 0.3);
+		Eclipses.Eclipse lunar = first(eclipses, Eclipses.Kind.LUNAR_TOTAL, true,
+			e -> SunPath.moonHeight(e.greatest(), MoonOrbit.at(e.greatest(), settings.inclination())) > 0.3);
+		for (dev.orbits.orbit.NightLight.Mode mode : new dev.orbits.orbit.NightLight.Mode[] {dev.orbits.orbit.NightLight.Mode.MOON,
+				dev.orbits.orbit.NightLight.Mode.DARK}) {
+			context.runOnClient(mc -> OrbitsConfig.get().nightLight = mode);
+			String m = mode.name().toLowerCase(Locale.ROOT);
+			if (solar != null) {
+				shot(context, world, solar.greatest(), "tp @a 0 -57 0 0 5", "night_" + m + "_solar_total");
+			}
+			if (lunar != null) {
+				shot(context, world, lunar.greatest(), "tp @a 0 -57 0 0 5", "night_" + m + "_lunar_total");
+			}
+		}
+		context.runOnClient(mc -> OrbitsConfig.get().nightLight = before);
 	}
 
 	/** Venus at dusk, Mars at opposition, and the moon passing a planet. */

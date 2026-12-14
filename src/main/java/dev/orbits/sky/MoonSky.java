@@ -3,6 +3,8 @@ package dev.orbits.sky;
 import dev.orbits.OrbitsConfig;
 import dev.orbits.orbit.Eclipses;
 import dev.orbits.orbit.MoonOrbit;
+import dev.orbits.orbit.NightLight;
+import dev.orbits.orbit.SunPath;
 import net.minecraft.world.level.Level;
 import org.jspecify.annotations.Nullable;
 
@@ -26,9 +28,10 @@ public final class MoonSky {
 	 * @param covered   how much of the sun's disc the moon hides, 0 to 1
 	 * @param darkness  how much a solar eclipse dims the sky, 0 to 1
 	 * @param totality  0 to 1 as the last of the sun disappears (stars come out, the corona shows)
+	 * @param moonlight how much light the moon gives, 0 to 1 (see {@link NightLight#moonlight})
 	 */
 	public record Now(MoonOrbit.Position moon, Eclipses.@Nullable Solar solar, @Nullable Occultation occulted, Eclipses.@Nullable Lunar lunar,
-			double covered, double darkness, double totality) {
+			double covered, double darkness, double totality, double moonlight) {
 	}
 
 	/** The sky at this tick of the level's clock (cached for the tick: the attribute layers ask often). */
@@ -60,7 +63,9 @@ public final class MoonSky {
 		// The sky hardly changes until most of the sun is gone, then falls to twilight in totality.
 		double darkness = Math.pow(covered, 6.0) * 0.92 + (covered >= 0.999 ? 0.08 : 0.0);
 		double totality = smoothstep(0.96, 1.0, covered);
-		return new Now(moon, solar, occulted, lunar, covered, darkness, totality);
+		double shadowed = lunar != null && lunar.umbral() ? lunar.umbralFraction() : 0.0;
+		double moonlight = NightLight.moonlight(moon, SunPath.moonHeight(ticks, moon), shadowed);
+		return new Now(moon, solar, occulted, lunar, covered, darkness, totality, moonlight);
 	}
 
 	static double smoothstep(double from, double to, double x) {
