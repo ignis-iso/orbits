@@ -25,13 +25,13 @@ Com as configurações padrão, em média:
 
 | | visível a cada |
 |---|---|
-| eclipse solar parcial | ~37 dias |
-| eclipse solar total | ~210 dias (totalidade de 15 a 35 s) |
-| eclipse solar anular | ~570 dias |
-| eclipse lunar parcial | ~42 dias |
-| eclipse lunar total | ~90 dias |
+| eclipse solar parcial | ~49 dias |
+| eclipse solar total | ~220 dias (totalidade de até 20 s) |
+| eclipse solar anular | ~670 dias |
+| eclipse lunar parcial | ~53 dias |
+| eclipse lunar total | ~91 dias |
 
-Um eclipse solar leva uns 7 minutos de tempo real do primeiro ao último contato, e um lunar, de 4 a 12 minutos na umbra. Num mundo novo, o primeiro eclipse solar total cai perto do dia 36.
+Um eclipse solar total ou anular leva uns 4 a 5 minutos de tempo real do primeiro ao último contato, e um lunar total fica de 6 a 8 minutos na umbra (os parciais, menos). Num mundo novo, o primeiro eclipse solar total cai perto do dia 36.
 
 ## Comando
 
