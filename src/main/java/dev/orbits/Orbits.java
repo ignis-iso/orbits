@@ -12,6 +12,6 @@ public final class Orbits implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		OrbitsConfig.load();
-		ClientCommandRegistrationCallback.EVENT.register((dispatcher, context) -> MoonCommand.register(dispatcher));
+		ClientCommandRegistrationCallback.EVENT.register((dispatcher, context) -> OrbitsCommand.register(dispatcher));
 	}
 }

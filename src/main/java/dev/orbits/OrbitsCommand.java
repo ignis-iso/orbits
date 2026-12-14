@@ -17,17 +17,17 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.level.MoonPhase;
 
 /**
- * /moon: where the moon is now and what eclipses are coming. Client-side, so it works on any server.
+ * /orbits: where the moon and the planets are now and what eclipses are coming. Client-side, so it works on any server.
  */
-final class MoonCommand {
-	/** How far ahead /moon eclipses looks. */
+final class OrbitsCommand {
+	/** How far ahead /orbits eclipses looks. */
 	private static final double LOOKAHEAD_DAYS = 2000.0;
 
-	private MoonCommand() {
+	private OrbitsCommand() {
 	}
 
 	static void register(CommandDispatcher<FabricClientCommandSource> dispatcher) {
-		dispatcher.register(ClientCommands.literal("moon")
+		dispatcher.register(ClientCommands.literal("orbits")
 			.executes(c -> now(c.getSource()))
 			.then(ClientCommands.literal("eclipses")
 				.executes(c -> eclipses(c.getSource(), 6))

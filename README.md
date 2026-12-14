@@ -35,10 +35,10 @@ Um eclipse solar total ou anular leva uns 4 a 5 minutos de tempo real do primeir
 
 ## Comando
 
-- `/moon` mostra a fase, onde a lua está em relação ao sol, a distância dela ao caminho do sol e o tamanho em relação ao sol, além do eclipse em andamento, se houver.
-- `/moon planets` diz onde está cada planeta: perto demais do sol, estrela da tarde, estrela da manhã, visível boa parte da noite ou em oposição.
-- `/moon eclipses [quantidade]` lista os próximos eclipses: o dia e a hora do máximo, o tipo, quanto do sol ou da lua fica coberto, a duração, a duração da totalidade e se acontece com o sol (ou a lua) abaixo do horizonte.
-- `/moon reload` relê o arquivo de configuração.
+- `/orbits` mostra a fase, onde a lua está em relação ao sol, a distância dela ao caminho do sol e o tamanho em relação ao sol, além do eclipse em andamento, se houver.
+- `/orbits planets` diz onde está cada planeta: perto demais do sol, estrela da tarde, estrela da manhã, visível boa parte da noite ou em oposição.
+- `/orbits eclipses [quantidade]` lista os próximos eclipses: o dia e a hora do máximo, o tipo, quanto do sol ou da lua fica coberto, a duração, a duração da totalidade e se acontece com o sol (ou a lua) abaixo do horizonte.
+- `/orbits reload` relê o arquivo de configuração.
 
 O comando é do cliente, então funciona em qualquer servidor.
 
@@ -61,7 +61,7 @@ Jogadores no mesmo servidor só veem o mesmo céu se usarem as mesmas opções d
 - Só precisa estar no cliente: funciona em qualquer servidor, inclusive vanilla. O servidor continua com a lua vanilla (fase, spawn de mobs e níveis de luz não mudam). Só a imagem muda.
 - A posição e a fase da lua entram pelos atributos de ambiente do jogo (`visual/moon_angle` e `visual/moon_phase`). Outros mods que leem esses atributos, como renderizadores de nuvens que iluminam as nuvens pela lua, veem a lua no lugar certo. Eles só não veem a latitude dela (o quanto ela sai do caminho do sol).
 - Shader packs (Iris) desenham o próprio céu e calculam a lua por conta própria, então não mostram a órbita nem os eclipses.
-- Resource packs que trocam as texturas do sol e da lua funcionam: o mod lê a forma do disco (redonda, quadrada ou outra) nas próprias texturas, e o eclipse recorta o sol pela silhueta real da lua. O tamanho do disco usado nas previsões de `/moon eclipses` continua o do vanilla (o quarto central da textura).
+- Resource packs que trocam as texturas do sol e da lua funcionam: o mod lê a forma do disco (redonda, quadrada ou outra) nas próprias texturas, e o eclipse recorta o sol pela silhueta real da lua. O tamanho do disco usado nas previsões de `/orbits eclipses` continua o do vanilla (o quarto central da textura).
 
 ## Compilar
 
