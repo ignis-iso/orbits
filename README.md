@@ -140,8 +140,8 @@ Uma imagem que falta aparece como a textura roxa e preta de "textura ausente", p
 Precisa do Java 25 ou mais novo.
 
 ```
-./gradlew build -Pmc=26.4     # build/26.4/libs/orbits-1.0.0+26.4.jar
-./gradlew build -Pmc=26.3     # build/26.3/libs/orbits-1.0.0+26.3.jar
+./gradlew build -Pmc=26.4     # build/26.4/libs/orbits-1.1.0+26.4.jar
+./gradlew build -Pmc=26.3     # build/26.3/libs/orbits-1.1.0+26.3.jar
 ./build-all.sh                # os dois, copiados para dist/
 ```
 
