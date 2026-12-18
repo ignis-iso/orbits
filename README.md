@@ -1,6 +1,6 @@
 # Orbits
 
-Mod para **Minecraft 26.3 e 26.4** com **Fabric** (um jar para cada versão) que solta a lua do sol. No vanilla a lua fica sempre do lado oposto do sol. Aqui ela segue a própria órbita, do jeito que se espera na vida real, mas sem sair do visual do jogo:
+Mod para **Minecraft 26.3 e 26.4.1** com **Fabric** (um jar para cada versão) que solta a lua do sol. No vanilla a lua fica sempre do lado oposto do sol. Aqui ela segue a própria órbita, do jeito que se espera na vida real, mas sem sair do visual do jogo:
 
 - **A posição acompanha a fase.** A lua nasce um pouco mais tarde a cada dia (45° por dia, já que o mês do Minecraft tem 8 dias). O lado iluminado da lua fica sempre voltado para o sol.
   - Na lua cheia, ela nasce no pôr do sol e fica no céu a noite toda.
@@ -140,8 +140,8 @@ Uma imagem que falta aparece como a textura roxa e preta de "textura ausente", p
 Precisa do Java 25 ou mais novo.
 
 ```
-./gradlew build -Pmc=26.4     # build/26.4/libs/orbits-1.1.0+26.4.jar
-./gradlew build -Pmc=26.3     # build/26.3/libs/orbits-1.1.0+26.3.jar
+./gradlew build -Pmc=26.4.1   # build/26.4.1/libs/orbits-1.1.1+26.4.1.jar
+./gradlew build -Pmc=26.3     # build/26.3/libs/orbits-1.1.1+26.3.jar
 ./build-all.sh                # os dois, copiados para dist/
 ```
 
@@ -149,7 +149,7 @@ Testes:
 
 ```
 ./gradlew test                         # o modelo da órbita e a frequência dos eclipses
-./gradlew runClientGameTest -Pmc=26.4  # abre o jogo e tira screenshots do céu e dos primeiros eclipses
+./gradlew runClientGameTest -Pmc=26.4.1  # abre o jogo e tira screenshots do céu e dos primeiros eclipses
 ```
 
 Os screenshots ficam em `build/<versão>/run/clientGameTest/screenshots/` (ou em `run/clientGameTest/screenshots/`). Com `ORBITS_FOCUS=solar` (ou `lunar`, `day`, `planets`, `zoom`, `menagerie`, `config` ou `night`), o teste tira só aquelas fotos; as de `zoom` simulam um mod de zoom (10 e 40 vezes) e planetas grandes.
